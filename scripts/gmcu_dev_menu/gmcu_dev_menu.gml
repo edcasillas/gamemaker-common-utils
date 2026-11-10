@@ -127,11 +127,11 @@ function gmcu_dev_menu_add_root_item(_config, _item) {
  */
 function gmcu_dev_menu_default_trigger() {
 	var _is_open = gmcu_dev_menu_is_open();
-	var _owner = _is_open ? GMCU_INPUT_OWNER_DEV_MENU : GMCU_INPUT_OWNER_GAMEPLAY;
+	var _input_context = _is_open ? GMCU_INPUT_CONTEXT_DEV_MENU : GMCU_INPUT_CONTEXT_GAMEPLAY;
 	var _f1_released = keyboard_check_released(vk_f1);
 	if (instance_exists(gmcu_o_input_hub)) {
-		_f1_released = _f1_released || gmcu_o_input_hub.gmcu_keyboard_key_released(vk_f1, _owner);
-		return _f1_released || gmcu_o_input_hub.gmcu_gamepad_button_released(gp_start, _owner);
+		_f1_released = _f1_released || gmcu_o_input_hub.gmcu_keyboard_key_released(vk_f1, _input_context);
+		return _f1_released || gmcu_o_input_hub.gmcu_gamepad_button_released(gp_start, _input_context);
 	}
 	return _f1_released;
 }

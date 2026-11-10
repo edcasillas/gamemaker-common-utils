@@ -1,14 +1,14 @@
 /// @description Registers discrete keyboard and gamepad inputs for Input Hub monitoring.
 
 /**
- * @description Builds the routed interaction state tracked for one registered key or button.
+ * @description Builds the input state tracked for one registered key or button.
  * @returns {Struct} Fresh registered-input state.
  */
 function gmcu_input_registration_create_state() {
 	return {
 		registration_count: 0,
 		is_down: false,
-		owner: GMCU_INPUT_OWNER_GAMEPLAY,
+		input_context: GMCU_INPUT_CONTEXT_GAMEPLAY,
 		pressed: false,
 		released: false
 	};
@@ -26,7 +26,7 @@ function gmcu_input_registration_ensure_init() {
 }
 
 /**
- * @description Returns the registered routed state for one keyboard key.
+ * @description Returns the registered input state for one keyboard key.
  * @param {Real} _key GameMaker `vk_*` key constant.
  * @returns {Struct|Undefined} Registered state, or undefined when the key is not registered.
  */
@@ -38,7 +38,7 @@ function gmcu_keyboard_input_state(_key) {
 }
 
 /**
- * @description Returns the registered routed state for one gamepad button.
+ * @description Returns the registered input state for one gamepad button.
  * @param {Real} _button GameMaker `gp_*` button constant.
  * @returns {Struct|Undefined} Registered state, or undefined when the button is not registered.
  */

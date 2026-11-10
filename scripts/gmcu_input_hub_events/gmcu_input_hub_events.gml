@@ -4,5 +4,6 @@
 #macro GMCU_EVENT_GAMEPAD_BUTTON_PRESSED "GMCU_EVENT_GAMEPAD_BUTTON_PRESSED" // event args is the button being pressed (gp_*)
 #macro GMCU_EVENT_GAMEPAD_BUTTON_RELEASED "GMCU_EVENT_GAMEPAD_BUTTON_RELEASED" // event args is the button being released (gp_*)
 
-#macro GMCU_INPUT_OWNER_GAMEPLAY "gameplay"
-#macro GMCU_INPUT_OWNER_DEV_MENU "dev_menu"
+#macro GMCU_INPUT_CONTEXT_GAMEPLAY "gameplay"
+#macro GMCU_INPUT_CONTEXT_DEV_MENU "dev_menu"
+#macro GMCU_INPUT_CONTEXT_TEXT_INPUT "text_input"

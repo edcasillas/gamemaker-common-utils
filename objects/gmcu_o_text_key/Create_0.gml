@@ -22,7 +22,7 @@ function on_pressed() {
     pressed = true;
     held_due = current_time + 400;
     if (instance_exists(keyboard_area.target)) {
-        keyboard_area.target.edit_action(action);
+        keyboard_area.target.handle_edit_action(action);
     }
 }
 

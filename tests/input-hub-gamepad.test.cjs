@@ -14,11 +14,11 @@ function fixture() {
   const buttons = ['gp_start','gp_select','gp_face1','gp_padl','gp_padr','gp_padu','gp_padd'];
   const keys = ['vk_left','vk_right','vk_up','vk_down'];
   const states = Object.fromEntries([...buttons,...keys].map(k=>[k,{is_down:false}]));
-  const f = {owner:'gameplay', physical:false, held:new Set(), keyboard:new Set(),
+  const f = {inputContext:'gameplay', physical:false, held:new Set(), keyboard:new Set(),
     keyPressed:false, axes:[0,0], virtual:{connected:false,buttons:[],axis_x:0,axis_y:0}, events:[], polls:0};
   const context = vm.createContext({
     ...Object.fromEntries([...buttons,...keys,'gp_axislh','gp_axislv','vk_anykey'].map(k=>[k,k])),
-    GMCU_INPUT_OWNER_GAMEPLAY:'gameplay', GMCU_INPUT_OWNER_DEV_MENU:'dev_menu',
+    GMCU_INPUT_CONTEXT_GAMEPLAY:'gameplay', GMCU_INPUT_CONTEXT_DEV_MENU:'dev_menu',
     GMCU_EVENT_KEYBOARD_KEY_PRESSED:'key_down',GMCU_EVENT_KEYBOARD_KEY_RELEASED:'key_up',
     GMCU_EVENT_GAMEPAD_BUTTON_PRESSED:'pad_down',GMCU_EVENT_GAMEPAD_BUTTON_RELEASED:'pad_up',
     global:{gmcu_virtual_gamepad_provider:()=>{f.polls++;return f.virtual;},
@@ -28,13 +28,13 @@ function fixture() {
     sign:Math.sign,keyboard_check_pressed:()=>f.keyPressed,
     gamepads:[3], is_undefined:v=>v===undefined,array_length:a=>a.length,
     array_contains:(a,v)=>a.includes(v),abs:Math.abs,string:String,
-    current_input_owner:()=>f.owner,
+    get_current_input_context:()=>f.inputContext,
     keyboard_check:k=>f.keyboard.has(k),
     gamepad_is_connected:id=>f.physical && id===3,
     gamepad_button_check:(id,b)=>{assert.equal(id,3);return f.held.has(b);},
     gamepad_axis_value:(id,a)=>{assert.equal(id,3);return f.axes[a==='gp_axislh'?0:1];},
     gmcu_keyboard_input_state:k=>states[k],gmcu_gamepad_input_state:b=>states[b],
-    input_state_down:(s,o)=>!!s?.is_down && s.owner===o,
+    is_input_down_for_context:(s,c)=>!!s?.is_down && s.input_context===c,
     gmcu_eventbus_dispatch:(e,b)=>f.events.push([e,b]),gmcu_log_debug:()=>{},
     show_error:m=>{throw Error(m);}
   });
@@ -65,11 +65,12 @@ test('axes choose greater magnitude and physical ties; keyboard and D-pad take p
 });
 test('Dev Menu owns presses and axes; releasing a gameplay hold there does not dispatch gameplay',()=>{
   const f=fixture();f.virtual={connected:true,buttons:['gp_start'],axis_x:1,axis_y:0};f.tick();
-  f.owner='dev_menu';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);
+  f.inputContext='dev_menu';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);
   assert.equal(f.context.h_axis,0);assert.equal(f.context.gmcu_gamepad_axis_value('gp_axislh'),0);
   assert.equal(f.context.gmcu_gamepad_axis_value('gp_axislh','dev_menu'),1);
-  f.virtual.buttons=['gp_face1'];f.tick();assert.deepEqual(f.events,[]);assert.equal(f.states.gp_face1.pressed_dev_menu,true);
-  f.owner='gameplay';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);
+  f.virtual.buttons=['gp_face1'];f.tick();assert.deepEqual(f.events,[]);
+  assert.equal(f.states.gp_face1.pressed,true);assert.equal(f.states.gp_face1.input_context,'dev_menu');
+  f.inputContext='gameplay';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);
 });
 test('absent virtual provider and missing physical device remain neutral',()=>{
   const f=fixture();f.context.global.gmcu_virtual_gamepad_provider=undefined;f.context.gamepads=[];f.tick();
@@ -92,7 +93,7 @@ test('fresh analog direction switches prompts; held direction, dead-zone neutral
   f.axes=[-.4,0];f.tick();assert.equal(f.context.last_input_device,'gamepad');
 });
 test('Dev Menu input updates prompt device without leaking game events; keyboard wins simultaneous presses',()=>{
-  const f=fixture();f.owner='dev_menu';f.virtual.connected=true;f.virtual.buttons=['gp_face1'];
+  const f=fixture();f.inputContext='dev_menu';f.virtual.connected=true;f.virtual.buttons=['gp_face1'];
   f.keyPressed=true;f.tick();assert.equal(f.context.last_input_device,'keyboard');assert.deepEqual(f.events,[]);
   f.keyPressed=false;f.virtual.buttons=[];f.tick();assert.equal(f.context.last_input_device,'keyboard');
   f.virtual.buttons=['gp_face1'];f.tick();assert.equal(f.context.last_input_device,'gamepad');assert.deepEqual(f.events,[]);

@@ -682,8 +682,8 @@ function go_back() {
  */
 function check_input_pressed(_key, _button) {
 	if (!instance_exists(gmcu_o_input_hub)) return false;
-	return gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, GMCU_INPUT_OWNER_DEV_MENU)
-		|| gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, GMCU_INPUT_OWNER_DEV_MENU);
+	return gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, GMCU_INPUT_CONTEXT_DEV_MENU)
+		|| gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, GMCU_INPUT_CONTEXT_DEV_MENU);
 }
 
 /**
@@ -694,8 +694,8 @@ function check_input_pressed(_key, _button) {
  */
 function check_input_down(_key, _button) {
 	if (!instance_exists(gmcu_o_input_hub)) return false;
-	return gmcu_o_input_hub.gmcu_keyboard_key_down(_key, GMCU_INPUT_OWNER_DEV_MENU)
-		|| gmcu_o_input_hub.gmcu_gamepad_button_down(_button, GMCU_INPUT_OWNER_DEV_MENU);
+	return gmcu_o_input_hub.gmcu_keyboard_key_down(_key, GMCU_INPUT_CONTEXT_DEV_MENU)
+		|| gmcu_o_input_hub.gmcu_gamepad_button_down(_button, GMCU_INPUT_CONTEXT_DEV_MENU);
 }
 
 /**
@@ -732,8 +732,8 @@ function current_gui_pointer() {
  */
 function check_input_released(_key, _button) {
 	if (!instance_exists(gmcu_o_input_hub)) return false;
-	return gmcu_o_input_hub.gmcu_keyboard_key_released(_key, GMCU_INPUT_OWNER_DEV_MENU)
-		|| gmcu_o_input_hub.gmcu_gamepad_button_released(_button, GMCU_INPUT_OWNER_DEV_MENU);
+	return gmcu_o_input_hub.gmcu_keyboard_key_released(_key, GMCU_INPUT_CONTEXT_DEV_MENU)
+		|| gmcu_o_input_hub.gmcu_gamepad_button_released(_button, GMCU_INPUT_CONTEXT_DEV_MENU);
 }
 
 /**

@@ -4,7 +4,7 @@ if (!editing || current_time == opened_at) {
 
 if (pending_close != -1) {
     if (current_time >= close_due) {
-        finish(pending_close == 1);
+        finish_editing(pending_close == 1);
     }
 
     exit;
@@ -58,7 +58,7 @@ for (var event_index = 0; event_index < array_length(events); event_index++) {
     } else if (input_event.kind == "feedback") {
         feedback = input_event.value;
     } else if (input_event.kind == "action") {
-        edit_action(input_event.value);
+        handle_edit_action(input_event.value);
     } else if (input_event.kind == "clipboard" && input_event.owner == string(id) && input_event.token == clipboard_token) {
         if (!input_event.ok) {
             log_error("HTML5 paste failed: " + input_event.error);
@@ -83,20 +83,20 @@ if (action == "") {
 } else if (action != repeat_key) {
     repeat_key = action;
     repeat_due = current_time + 400;
-    edit_action(action);
+    handle_edit_action(action);
 } else if (current_time >= repeat_due) {
     repeat_due = current_time + 80;
-    edit_action(action);
+    handle_edit_action(action);
 }
 
 if (!editing || pending_close != -1) {
     exit;
 }
 
-if (gmcu_o_input_hub.gmcu_gamepad_button_pressed(gp_face2, "text_input")) {
-    edit_action("CANCEL");
-} else if (gmcu_o_input_hub.gmcu_gamepad_button_pressed(gp_start, "text_input")) {
-    edit_action("DONE");
+if (gmcu_o_input_hub.gmcu_gamepad_button_pressed(gp_face2, GMCU_INPUT_CONTEXT_TEXT_INPUT)) {
+    handle_edit_action("CANCEL");
+} else if (gmcu_o_input_hub.gmcu_gamepad_button_pressed(gp_start, GMCU_INPUT_CONTEXT_TEXT_INPUT)) {
+    handle_edit_action("DONE");
 }
 
 if (pending_close != -1) {
@@ -119,6 +119,6 @@ if (editing && mouse_check_button_pressed(mb_left)) {
     var in_field = point_in_rectangle(px, py, x - hit_width / 2, y - hit_height / 2, x + hit_width / 2, y + hit_height / 2); // Pointer hits this field's sprite.
     var in_keys = point_in_rectangle(px, py, keyboard_area.x - keyboard_area.area_width / 2, keyboard_area.y - keyboard_area.area_height / 2, keyboard_area.x + keyboard_area.area_width / 2, keyboard_area.y + keyboard_area.area_height / 2); // Pointer hits this field's keyboard.
     if (!in_field && !in_keys) {
-        finish(false, false);
+        finish_editing(false, false);
     }
 }

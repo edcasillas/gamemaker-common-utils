@@ -115,14 +115,19 @@ on_event = function(_event_name, _event_args) {
 };
 ```
 
-Unsubscribe when the host is destroyed. Textboxes also expose `activate()` and
-`finish(_submit)`. `finish(false)` cancels and keeps the draft; `finish(true)`
-submits only when every slot is valid. `GMCU_EVENT_TEXT_STATUS_CHANGED` emits
+Unsubscribe when the host is destroyed. Textboxes also expose `start_editing()`,
+`finish_editing(_submit)`, and `get_formatted_value()`. `finish_editing(false)`
+cancels and keeps the draft; `finish_editing(true)` submits only when every slot
+is valid. `GMCU_EVENT_TEXT_STATUS_CHANGED` emits
 `textbox_id`, `valid`, `invalid`, `editing`, `message`, and `severity` whenever
 field status changes. The host decides how to show validation and clipboard
 feedback; no label is required for editing or submitting.
 The submit event is the host's committed-value boundary. `state.slots` preserves
 empty positions; `state.text()` omits them and is not a lossless draft format.
+
+While editing, the textbox acquires the Input Hub `text_input` context and releases
+it when editing closes. The Dev Menu temporarily takes precedence without ending
+the textbox editing session.
 
 ## Input and clipboard
 

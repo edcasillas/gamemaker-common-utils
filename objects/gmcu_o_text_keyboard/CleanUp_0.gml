@@ -1,5 +1,5 @@
 if (instance_exists(target)) {
-    target.finish(false);
+    target.finish_editing(false);
 }
 
 close();

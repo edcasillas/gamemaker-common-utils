@@ -106,7 +106,7 @@ gmcu_layered_gui_subscribe(GMCU_GUI_PRIORITY_DEFAULT, textbox_id);
 #region Editing
 
 /** Activate this field and its configured keyboard area. */
-function activate() {
+function start_editing() {
     if (editing) {
         return;
     }
@@ -121,7 +121,7 @@ function activate() {
     keyboard_area = resolved_keyboard;
 
     if (instance_exists(global.gmcu_active_textbox)) {
-        global.gmcu_active_textbox.finish(false, false);
+        global.gmcu_active_textbox.finish_editing(false, false);
     }
 
     editing = true;
@@ -141,9 +141,8 @@ function activate() {
     // Limit cursor targets to this editing session.
     gmcu_o_universal_cursor.text_input_owner = id;
 
-    // Route gamepad input to this field.
-    gmcu_o_input_hub.focus_owner = id;
-    gmcu_o_input_hub.focus_route = "text_input";
+    // Route input to this editing session.
+    gmcu_o_input_hub.gmcu_acquire_focus(id, GMCU_INPUT_CONTEXT_TEXT_INPUT);
 
     // Open this field's keyboard.
     keyboard_area.open(id);
@@ -153,7 +152,7 @@ function activate() {
  * @param {Bool} _submit Whether to submit a valid value.
  * @param {Bool} _restore_cursor Whether to return the cursor to this field.
  */
-function finish(_submit, _restore_cursor = true) {
+function finish_editing(_submit, _restore_cursor = true) {
     if (!editing) {
         return;
     }
@@ -181,8 +180,8 @@ function finish(_submit, _restore_cursor = true) {
         }
     }
 
-    if (instance_exists(gmcu_o_input_hub) && gmcu_o_input_hub.focus_owner == id) {
-        gmcu_o_input_hub.focus_owner = noone;
+    if (instance_exists(gmcu_o_input_hub)) {
+        gmcu_o_input_hub.gmcu_release_focus(id);
     }
 
     global.gmcu_active_textbox = noone;
@@ -192,7 +191,7 @@ function finish(_submit, _restore_cursor = true) {
 }
 
 /** Return the field's displayed formatting with empty slots omitted. */
-function formatted_value() {
+function get_formatted_value() {
     if (mask == "") {
         return state.text();
     }
@@ -215,7 +214,7 @@ function formatted_value() {
 /** Apply one virtual key action to the active field.
  * @param {String} _action Character or editing action name.
  */
-function edit_action(_action) {
+function handle_edit_action(_action) {
     if (!editing || pending_close != -1) {
         return;
     }
@@ -276,7 +275,7 @@ function on_hover_enter() { hovered = true; }
 function on_hover_leave() { hovered = false; }
 
 /** Open editing on activation; the opening release cannot enter a character. */
-function on_pressed() { activate();}
+function on_pressed() { start_editing();}
 
 /** Opening a field consumes its press, so release has no editing action. */
 function on_released() { }
@@ -347,7 +346,7 @@ function on_draw_gui() {
  * @param {Instance} _target Cursor candidate.
  * @returns {Boolean} Whether the cursor may select it while editing.
  */
-function accepts_cursor_target(_target) {
+function can_accept_cursor_target(_target) {
     return _target.object_index == gmcu_o_textbox || _target.object_index == gmcu_o_text_key;
 }
 

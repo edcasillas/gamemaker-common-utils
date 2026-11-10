@@ -2,8 +2,7 @@
 
 `InputHub` owns registered keyboard and gamepad hardware input for gameplay and
 the Dev Menu and focused UI. It centralizes direction state, gamepad connect/disconnect
-tracking, and routed press/release interactions with `press owns release`
-semantics.
+tracking, and assigns each press and release to one input context.
 
 ## Quickstart
 
@@ -65,7 +64,7 @@ registered, polling returns `false` and no events are dispatched for it.
 ## Resources
 
 - `scripts/gmcu_input_hub_events`: Declares the
-  [`EventBus`](event-bus.md) event names and input-owner constants.
+  [`EventBus`](event-bus.md) event names and input-context constants.
 - `scripts/gmcu_core`: Declares shared runtime macros and the
   `GMCU_DIRECTION_ANGLE` direction enum.
 - `scripts/gmcu_input_registration`: Owns the dynamic keyboard/gamepad
@@ -75,8 +74,8 @@ registered, polling returns `false` and no events are dispatched for it.
   `global.gmcu_gamepad_buttons_mapping`, which maps GameMaker `gp_*` constants
   to readable names used by debug logs.
 - `objects/gmcu_o_input_hub`: Persistent runtime controller that tracks
-  connected gamepads, routes registered keyboard/gamepad interactions to
-  gameplay or Dev Menu, combines routed gameplay direction input, and
+  connected gamepads, assigns registered keyboard/gamepad interactions to an
+  input context, combines gameplay direction input, and
   dispatches gameplay-facing keyboard/gamepad events.
 
 ## Dependencies
@@ -87,7 +86,7 @@ registered, polling returns `false` and no events are dispatched for it.
 | [`Logging`](logging.md) | Writes gamepad connection and button debug output. |
 | [`InGameNotifications`](in-game-notifications.md) | Shows DevBuild gamepad connect and disconnect notifications. |
 | [`Core`](core.md) | Indirect base dependency used by the modules above. |
-| [`Dev Menu`](dev-menu.md) | Provides the overlay state used to assign ownership of registered interactions. |
+| [`Dev Menu`](dev-menu.md) | Provides the overlay state used to select the Dev Menu input context. |
 
 ## Dependency Diagram
 
@@ -112,8 +111,9 @@ flowchart LR
 | `GMCU_EVENT_KEYBOARD_KEY_RELEASED` | Event | Dispatched once when gameplay receives a registered keyboard release. |
 | `GMCU_EVENT_GAMEPAD_BUTTON_PRESSED` | Event | Dispatched once when a registered gamepad button becomes pressed. |
 | `GMCU_EVENT_GAMEPAD_BUTTON_RELEASED` | Event | Dispatched once when a registered gamepad button becomes released. |
-| `GMCU_INPUT_OWNER_GAMEPLAY` | Constant | Routed-owner name for gameplay input. |
-| `GMCU_INPUT_OWNER_DEV_MENU` | Constant | Routed-owner name for Dev Menu input. |
+| `GMCU_INPUT_CONTEXT_GAMEPLAY` | Constant | Gameplay input context. |
+| `GMCU_INPUT_CONTEXT_DEV_MENU` | Constant | Dev Menu input context. |
+| `GMCU_INPUT_CONTEXT_TEXT_INPUT` | Constant | Text editing input context. |
 | `GMCU_DIRECTION_ANGLE` | Enum | Named GameMaker direction angles for the eight cardinal and diagonal directions. |
 | `gmcu_register_keyboard_key(_key)` | Function | Registers one `vk_*` key for Input Hub monitoring. Repeated registration is safe. |
 | `gmcu_unregister_keyboard_key(_key)` | Function | Releases one keyboard registration and stops monitoring when the last owner unregisters the key. |
@@ -123,10 +123,13 @@ flowchart LR
 | `gmcu_o_input_hub.gmcu_get_direction()` | Method | Returns the current combined direction angle, or `undefined` when idle. |
 | `gmcu_o_input_hub.gmcu_get_four_way_direction()` | Method | Reduces current input to `UP`, `DOWN`, `LEFT`, or `RIGHT`, or `undefined` when idle. |
 | `gmcu_o_input_hub.gmcu_has_connected_gamepad()` | Method | Returns whether Input Hub has tracked at least one connected gamepad. |
-| `gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, _owner = GMCU_INPUT_OWNER_GAMEPLAY)` | Method | Returns whether the requested registered `vk_*` key was pressed for the requested owner this Step. |
-| `gmcu_o_input_hub.gmcu_keyboard_key_released(_key, _owner = GMCU_INPUT_OWNER_GAMEPLAY)` | Method | Returns whether the requested registered `vk_*` key was released for the requested owner this Step. |
-| `gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, _owner = GMCU_INPUT_OWNER_GAMEPLAY)` | Method | Returns whether the requested registered `gp_*` button was pressed for the requested owner this Step. |
-| `gmcu_o_input_hub.gmcu_gamepad_button_released(_button, _owner = GMCU_INPUT_OWNER_GAMEPLAY)` | Method | Returns whether the requested registered `gp_*` button was released for the requested owner this Step. |
+| `gmcu_o_input_hub.gmcu_acquire_focus(_holder, _input_context)` | Method | Gives one UI subsystem exclusive input while the holder exists. |
+| `gmcu_o_input_hub.gmcu_release_focus(_holder)` | Method | Releases the matching focus claim. |
+| `gmcu_o_input_hub.get_current_input_context()` | Method | Returns the subsystem allowed to consume input this Step. |
+| `gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY)` | Method | Returns whether the context received the registered `vk_*` press this Step. |
+| `gmcu_o_input_hub.gmcu_keyboard_key_released(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY)` | Method | Returns whether the context received the registered `vk_*` release this Step. |
+| `gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY)` | Method | Returns whether the context received the registered `gp_*` press this Step. |
+| `gmcu_o_input_hub.gmcu_gamepad_button_released(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY)` | Method | Returns whether the context received the registered `gp_*` release this Step. |
 | `global.gmcu_gamepad_buttons_mapping` | Global | Readable names for `gp_*` constants used by debug output. |
 
 ## Registration Model
@@ -217,19 +220,18 @@ gmcu_register_gamepad_button(gp_padd);
 
 function check_input_pressed(_key, _button) {
     if (!instance_exists(gmcu_o_input_hub)) return false;
-    return gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, GMCU_INPUT_OWNER_DEV_MENU)
-        || gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, GMCU_INPUT_OWNER_DEV_MENU);
+    return gmcu_o_input_hub.gmcu_keyboard_key_pressed(_key, GMCU_INPUT_CONTEXT_DEV_MENU)
+        || gmcu_o_input_hub.gmcu_gamepad_button_pressed(_button, GMCU_INPUT_CONTEXT_DEV_MENU);
 }
 ```
 
-## Ownership
+## Input contexts
 
-Input Hub routes each registered interaction to either `gameplay` or
-`dev_menu`.
+Input Hub assigns each registered interaction to `gameplay`, `dev_menu`, or an
+active focus context such as `text_input`.
 
-Ownership is assigned on press and preserved until release. If Dev Menu owns a
-press, gameplay will not receive the matching release even if the menu closes
-before that release happens.
+The context is assigned on press and preserved until release. If a press belongs
+to Dev Menu, gameplay will not receive its release after the menu closes.
 
 ## Common `gp_*` Names
 
@@ -278,15 +280,15 @@ held state. Virtual input uses the same `GMCU_EVENT_GAMEPAD_BUTTON_*` events and
 queries as physical input, and does not occupy a physical device index.
 
 `gmcu_has_connected_gamepad()` includes either source; `gamepads` contains only
-physical indices. `gmcu_gamepad_axis_value(axis, owner)` accepts `gp_axislh` or
+physical indices. `gmcu_gamepad_axis_value(axis, input_context)` accepts `gp_axislh` or
 `gp_axislv`. For each axis, greater absolute magnitude wins; physical wins ties.
-Inactive owners receive zero. Each source owns its dead zone. Movement retains
+Inactive contexts receive zero. Each source owns its dead zone. Movement retains
 keyboard priority, then D-pad priority, then analog axes. Universal Cursor reads
 these combined axes rather than accessing hardware directly.
 
-A press retains its input owner until release. Releasing after an owner change
-clears the held state without dispatching to an inactive owner; held gameplay
-directions are suppressed while Dev Menu owns input.
+A press retains its input context until release. Releasing after a context change
+clears the held state without dispatching to an inactive context; held gameplay
+directions are suppressed while Dev Menu is active.
 
 Run `node --test tests/input-hub-gamepad.test.cjs` in the toolbox repository.
 The harness executes Begin Step source with engine APIs stubbed and translates
@@ -311,10 +313,13 @@ Read the field when rendering a prompt so switching devices updates an open scre
 
 ## Instance-owned focus
 
-`focus_owner` and `focus_route` reserve input for a live UI instance. The Dev Menu
-keeps priority; otherwise a live owner receives its named route instead of
-`gameplay`. Poll with that route through the existing optional owner parameter.
-Only gameplay-owned edges dispatch gameplay Event Bus events. Held/released inputs
-retain their press owner and cannot transfer into gameplay on UI close. Clear
-`focus_owner` when releasing focus; a destroyed owner also releases the route.
-[Text Input](text-input.md) owns this lifecycle while a field is edited.
+`gmcu_acquire_focus(holder, input_context)` creates one focus claim. Its holder
+controls the claim's lifetime; its input context identifies the UI subsystem
+receiving input.
+The Dev Menu keeps priority, followed by the active claim, then `gameplay`.
+
+Release the claim with `gmcu_release_focus(holder)`. A missing holder also makes
+the claim inactive. Only gameplay-context edges dispatch gameplay Event Bus events.
+Held and released inputs retain the context assigned when pressed, so closing UI
+cannot transfer a held interaction into gameplay. [Text Input](text-input.md)
+acquires focus while a field is edited.

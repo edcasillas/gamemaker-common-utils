@@ -1,7 +1,10 @@
 if (gmcu_singleton()) { return; }
 
-focus_owner = noone;
-focus_route = "";
+focus_claim = { 		// Temporary input focus held by one live UI instance.
+	holder: noone, 		// Instance responsible for releasing the focus.
+	input_context: "" 	// UI subsystem allowed to consume input while focused.
+};
+
 gamepads = [];
 virtual_gamepad_connected = false;
 // Prompt device stays undecided until input is used or a virtual pad is available.
@@ -15,46 +18,89 @@ v_axis = 0;
 gmcu_input_registration_ensure_init();
 
 /**
- * @description Returns the owner that should receive a newly pressed interaction this Step.
- * @returns {String} Dev Menu, active instance focus route, or gameplay.
+ * @description Gives a live instance exclusive access to an input context.
+ * @param {Id.Instance} _holder Instance responsible for releasing the focus.
+ * @param {String} _input_context UI subsystem that receives input while the holder exists.
+ * @returns {Bool} True when the focus claim was accepted.
  */
-function current_input_owner() {
-	if (gmcu_dev_menu_is_open()) return GMCU_INPUT_OWNER_DEV_MENU;
-	if (instance_exists(focus_owner)) return focus_route;
-	return GMCU_INPUT_OWNER_GAMEPLAY;
+function gmcu_acquire_focus(_holder, _input_context) {
+	if (!instance_exists(_holder)) {
+		gmcu_log_error("Input Hub cannot assign focus to a missing instance.");
+		return false;
+	}
+
+	if (!is_string(_input_context) || string_length(_input_context) == 0) {
+		gmcu_log_error("Input Hub requires a non-empty input context.");
+		return false;
+	}
+
+	focus_claim.holder = _holder;
+	focus_claim.input_context = _input_context;
+	return true;
 }
 
 /**
- * @description Returns whether the requested routed press edge is available for the given owner.
- * @param {Struct|Undefined} _state Routed interaction state.
- * @param {String} _owner Owner requesting the interaction.
- * @returns {Bool} True when the owner owns the press edge this Step.
+ * @description Releases focus when the requesting instance holds it.
+ * @param {Id.Instance} _holder Instance that acquired the focus.
+ * @returns {Bool} True when the matching focus claim was released.
  */
-function input_state_pressed(_state, _owner) {
-	if (is_undefined(_state)) return false;
-	return _state.pressed && _state.owner == _owner && current_input_owner() == _owner;
+function gmcu_release_focus(_holder) {
+	if (focus_claim.holder != _holder) {
+		return false;
+	}
+
+	focus_claim.holder = noone;
+	focus_claim.input_context = "";
+	return true;
 }
 
 /**
- * @description Returns whether the requested routed release edge is available for the given owner.
- * @param {Struct|Undefined} _state Routed interaction state.
- * @param {String} _owner Owner requesting the interaction.
- * @returns {Bool} True when the owner owns the release edge this Step.
+ * @description Returns the context allowed to consume input this Step.
+ * @returns {String} Dev Menu, active focus context, or gameplay.
  */
-function input_state_released(_state, _owner) {
-	if (is_undefined(_state)) return false;
-	return _state.released && _state.owner == _owner && current_input_owner() == _owner;
+function get_current_input_context() {
+	if (gmcu_dev_menu_is_open()) return GMCU_INPUT_CONTEXT_DEV_MENU;
+	if (instance_exists(focus_claim.holder)) return focus_claim.input_context;
+	return GMCU_INPUT_CONTEXT_GAMEPLAY;
 }
 
 /**
- * @description Returns whether the routed held state is active for the given owner.
- * @param {Struct|Undefined} _state Routed interaction state.
- * @param {String} _owner Owner requesting the interaction.
- * @returns {Bool} True when the interaction is currently held by this owner.
+ * @description Returns whether the requested press belongs to an input context.
+ * @param {Struct|Undefined} _input_state Registered input state.
+ * @param {String} _input_context Context requesting the interaction.
+ * @returns {Bool} True when the context receives the press this Step.
  */
-function input_state_down(_state, _owner) {
-	if (is_undefined(_state)) return false;
-	return _state.is_down && _state.owner == _owner && current_input_owner() == _owner;
+function is_input_pressed_for_context(_input_state, _input_context) {
+	if (is_undefined(_input_state)) return false;
+	return _input_state.pressed
+		&& _input_state.input_context == _input_context
+		&& get_current_input_context() == _input_context;
+}
+
+/**
+ * @description Returns whether the requested release belongs to an input context.
+ * @param {Struct|Undefined} _input_state Registered input state.
+ * @param {String} _input_context Context requesting the interaction.
+ * @returns {Bool} True when the context receives the release this Step.
+ */
+function is_input_released_for_context(_input_state, _input_context) {
+	if (is_undefined(_input_state)) return false;
+	return _input_state.released
+		&& _input_state.input_context == _input_context
+		&& get_current_input_context() == _input_context;
+}
+
+/**
+ * @description Returns whether an input context owns the held state.
+ * @param {Struct|Undefined} _input_state Registered input state.
+ * @param {String} _input_context Context requesting the interaction.
+ * @returns {Bool} True while the context holds the interaction.
+ */
+function is_input_down_for_context(_input_state, _input_context) {
+	if (is_undefined(_input_state)) return false;
+	return _input_state.is_down
+		&& _input_state.input_context == _input_context
+		&& get_current_input_context() == _input_context;
 }
 
 /**
@@ -78,33 +124,33 @@ function gmcu_has_connected_gamepad() {
 }
 
 /**
- * @description Checks whether a registered keyboard key was released for the requested owner this Step.
+ * @description Checks whether a registered keyboard key was released for an input context this Step.
  * @param {Real} _key GameMaker vk_* key constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
- * @returns {Bool} True when the owner received the release edge this Step.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
+ * @returns {Bool} True when the context received the release this Step.
  */
-function gmcu_keyboard_key_released(_key, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_released(gmcu_keyboard_input_state(_key), _owner);
+function gmcu_keyboard_key_released(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_released_for_context(gmcu_keyboard_input_state(_key), _input_context);
 }
 
 /**
- * @description Checks whether a registered keyboard key was pressed for the requested owner this Step.
+ * @description Checks whether a registered keyboard key was pressed for an input context this Step.
  * @param {Real} _key GameMaker vk_* key constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
- * @returns {Bool} True when the owner received the press edge this Step.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
+ * @returns {Bool} True when the context received the press this Step.
  */
-function gmcu_keyboard_key_pressed(_key, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_pressed(gmcu_keyboard_input_state(_key), _owner);
+function gmcu_keyboard_key_pressed(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_pressed_for_context(gmcu_keyboard_input_state(_key), _input_context);
 }
 
 /**
- * @description Checks whether a registered keyboard key remains held for the requested owner.
+ * @description Checks whether a registered keyboard key remains held for an input context.
  * @param {Real} _key GameMaker vk_* key constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
- * @returns {Bool} True while the owner holds the key.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
+ * @returns {Bool} True while the context holds the key.
  */
-function gmcu_keyboard_key_down(_key, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_down(gmcu_keyboard_input_state(_key), _owner);
+function gmcu_keyboard_key_down(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_down_for_context(gmcu_keyboard_input_state(_key), _input_context);
 }
 
 /**
@@ -138,41 +184,41 @@ function gmcu_get_four_way_direction() {
 /**
  * @description Checks whether a gamepad button was released across physical and virtual gamepads this Step.
  * @param {Real} _button GameMaker gp_* button constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
  * @returns {Bool} True when a connected gamepad released the button.
  */
-function gmcu_gamepad_button_released(_button, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_released(gmcu_gamepad_input_state(_button), _owner);
+function gmcu_gamepad_button_released(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_released_for_context(gmcu_gamepad_input_state(_button), _input_context);
 }
 
 /**
  * @description Checks whether a gamepad button was pressed across physical and virtual gamepads this Step.
  * @param {Real} _button GameMaker gp_* button constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
  * @returns {Bool} True when a connected gamepad pressed the button.
  */
-function gmcu_gamepad_button_pressed(_button, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_pressed(gmcu_gamepad_input_state(_button), _owner);
+function gmcu_gamepad_button_pressed(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_pressed_for_context(gmcu_gamepad_input_state(_button), _input_context);
 }
 
 /**
- * @description Checks whether a registered gamepad button remains held for the requested owner.
+ * @description Checks whether a registered gamepad button remains held for an input context.
  * @param {Real} _button GameMaker gp_* button constant.
- * @param {String} _owner Optional owner name. Defaults to gameplay.
- * @returns {Bool} True while the owner holds the button.
+ * @param {String} _input_context Optional input context. Defaults to gameplay.
+ * @returns {Bool} True while the context holds the button.
  */
-function gmcu_gamepad_button_down(_button, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	return input_state_down(gmcu_gamepad_input_state(_button), _owner);
+function gmcu_gamepad_button_down(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	return is_input_down_for_context(gmcu_gamepad_input_state(_button), _input_context);
 }
 
 /**
- * @description Read the combined left stick for the active input owner.
+ * @description Reads the combined left stick for an input context.
  * @param {Real} _axis gp_axislh or gp_axislv.
- * @param {String} _owner Gameplay by default; inactive owners receive zero.
+ * @param {String} _input_context Gameplay by default; inactive contexts receive zero.
  * @returns {Real} Axis in [-1,1], with positive Y pointing down.
  */
-function gmcu_gamepad_axis_value(_axis, _owner = GMCU_INPUT_OWNER_GAMEPLAY) {
-	if (current_input_owner() != _owner) return 0;
+function gmcu_gamepad_axis_value(_axis, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+	if (get_current_input_context() != _input_context) return 0;
 	switch (_axis) {
 		case gp_axislh: return gamepad_axis_x;
 		case gp_axislv: return gamepad_axis_y;
