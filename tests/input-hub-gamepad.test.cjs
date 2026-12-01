@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const step = fs.readFileSync(path.join(__dirname,'../objects/gmcu_o_input_hub/Step_1.gml'),'utf8')
   .replace(/\[\$ ([^\]]+)\]/g,'[$1]');
 const create = fs.readFileSync(path.join(__dirname,'../objects/gmcu_o_input_hub/Create_0.gml'),'utf8');
-const axisSource = create.slice(create.indexOf('function gmcu_gamepad_axis_value('));
+const axisSource = create.slice(create.indexOf('function gmcu_get_gamepad_axis_value('));
 /** Set up physical/virtual sources and execute the real hub sampling code. */
 function fixture() {
   const buttons = ['gp_start','gp_select','gp_face1','gp_padl','gp_padr','gp_padu','gp_padd'];
@@ -33,7 +33,7 @@ function fixture() {
     gamepad_is_connected:id=>f.physical && id===3,
     gamepad_button_check:(id,b)=>{assert.equal(id,3);return f.held.has(b);},
     gamepad_axis_value:(id,a)=>{assert.equal(id,3);return f.axes[a==='gp_axislh'?0:1];},
-    gmcu_keyboard_input_state:k=>states[k],gmcu_gamepad_input_state:b=>states[b],
+    gmcu_get_keyboard_input_state:k=>states[k],gmcu_get_gamepad_input_state:b=>states[b],
     is_input_down_for_context:(s,c)=>!!s?.is_down && s.input_context===c,
     gmcu_eventbus_dispatch:(e,b)=>f.events.push([e,b]),gmcu_log_debug:()=>{},
     show_error:m=>{throw Error(m);}
@@ -66,8 +66,8 @@ test('axes choose greater magnitude and physical ties; keyboard and D-pad take p
 test('Dev Menu owns presses and axes; releasing a gameplay hold there does not dispatch gameplay',()=>{
   const f=fixture();f.virtual={connected:true,buttons:['gp_start'],axis_x:1,axis_y:0};f.tick();
   f.inputContext='dev_menu';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);
-  assert.equal(f.context.h_axis,0);assert.equal(f.context.gmcu_gamepad_axis_value('gp_axislh'),0);
-  assert.equal(f.context.gmcu_gamepad_axis_value('gp_axislh','dev_menu'),1);
+  assert.equal(f.context.h_axis,0);assert.equal(f.context.gmcu_get_gamepad_axis_value('gp_axislh'),0);
+  assert.equal(f.context.gmcu_get_gamepad_axis_value('gp_axislh','dev_menu'),1);
   f.virtual.buttons=['gp_face1'];f.tick();assert.deepEqual(f.events,[]);
   assert.equal(f.states.gp_face1.pressed,true);assert.equal(f.states.gp_face1.input_context,'dev_menu');
   f.inputContext='gameplay';f.virtual.buttons=[];f.tick();assert.deepEqual(f.events,[]);

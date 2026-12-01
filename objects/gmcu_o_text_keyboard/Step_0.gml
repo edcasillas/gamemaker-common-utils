@@ -10,7 +10,7 @@ var directions = [GMCU_DIRECTION_ANGLE.LEFT, GMCU_DIRECTION_ANGLE.RIGHT, GMCU_DI
 // Held direction index.
 var held = -1;
 for (var direction_index = 0; direction_index < array_length(buttons); direction_index++) {
-    if (gmcu_o_input_hub.is_input_down_for_context(gmcu_gamepad_input_state(buttons[direction_index]), GMCU_INPUT_CONTEXT_TEXT_INPUT)) {
+    if (gmcu_o_input_hub.is_input_down_for_context(gmcu_get_gamepad_input_state(buttons[direction_index]), GMCU_INPUT_CONTEXT_TEXT_INPUT)) {
         held = direction_index;
         break;
     }

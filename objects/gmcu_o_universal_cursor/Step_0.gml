@@ -43,8 +43,8 @@ if (!_overlay_open && !_text_editing && ((_has_input_hub && gmcu_o_input_hub.gmc
 
 // Handle analog stick movement for gamepad
 if (_has_input_hub) {
-	var _axis_x = gmcu_o_input_hub.gmcu_gamepad_axis_value(gp_axislh, _input_context);
-	var _axis_y = gmcu_o_input_hub.gmcu_gamepad_axis_value(gp_axislv, _input_context);
+	var _axis_x = gmcu_o_input_hub.gmcu_get_gamepad_axis_value(gp_axislh, _input_context);
+	var _axis_y = gmcu_o_input_hub.gmcu_get_gamepad_axis_value(gp_axislv, _input_context);
 
 	if (_axis_x != 0 || _axis_y != 0) { // Each source owns its dead zone.
 	    gui_x += _axis_x * analog_speed;

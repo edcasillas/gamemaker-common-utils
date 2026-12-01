@@ -30,7 +30,7 @@ function gmcu_input_registration_ensure_init() {
  * @param {Real} _key GameMaker `vk_*` key constant.
  * @returns {Struct|Undefined} Registered state, or undefined when the key is not registered.
  */
-function gmcu_keyboard_input_state(_key) {
+function gmcu_get_keyboard_input_state(_key) {
 	gmcu_input_registration_ensure_init();
 	var _key_str = string(_key);
 	if (!variable_struct_exists(global.gmcu_keyboard_input_states, _key_str)) return undefined;
@@ -42,7 +42,7 @@ function gmcu_keyboard_input_state(_key) {
  * @param {Real} _button GameMaker `gp_*` button constant.
  * @returns {Struct|Undefined} Registered state, or undefined when the button is not registered.
  */
-function gmcu_gamepad_input_state(_button) {
+function gmcu_get_gamepad_input_state(_button) {
 	gmcu_input_registration_ensure_init();
 	var _button_str = string(_button);
 	if (!variable_struct_exists(global.gmcu_gamepad_input_states, _button_str)) return undefined;
@@ -56,7 +56,7 @@ function gmcu_gamepad_input_state(_button) {
 function gmcu_register_keyboard_key(_key) {
 	gmcu_input_registration_ensure_init();
 
-	var _state = gmcu_keyboard_input_state(_key);
+	var _state = gmcu_get_keyboard_input_state(_key);
 	if (is_undefined(_state)) {
 		_state = gmcu_input_registration_create_state();
 		global.gmcu_keyboard_input_states[$ string(_key)] = _state;
@@ -71,7 +71,7 @@ function gmcu_register_keyboard_key(_key) {
  * @param {Real} _key GameMaker `vk_*` key constant.
  */
 function gmcu_unregister_keyboard_key(_key) {
-	var _state = gmcu_keyboard_input_state(_key);
+	var _state = gmcu_get_keyboard_input_state(_key);
 	if (is_undefined(_state)) return;
 
 	_state.registration_count = max(0, _state.registration_count - 1);
@@ -95,7 +95,7 @@ function gmcu_unregister_keyboard_key(_key) {
 function gmcu_register_gamepad_button(_button) {
 	gmcu_input_registration_ensure_init();
 
-	var _state = gmcu_gamepad_input_state(_button);
+	var _state = gmcu_get_gamepad_input_state(_button);
 	if (is_undefined(_state)) {
 		_state = gmcu_input_registration_create_state();
 		global.gmcu_gamepad_input_states[$ string(_button)] = _state;
@@ -110,7 +110,7 @@ function gmcu_register_gamepad_button(_button) {
  * @param {Real} _button GameMaker `gp_*` button constant.
  */
 function gmcu_unregister_gamepad_button(_button) {
-	var _state = gmcu_gamepad_input_state(_button);
+	var _state = gmcu_get_gamepad_input_state(_button);
 	if (is_undefined(_state)) return;
 
 	_state.registration_count = max(0, _state.registration_count - 1);

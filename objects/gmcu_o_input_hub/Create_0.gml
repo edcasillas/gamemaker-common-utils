@@ -130,7 +130,7 @@ function gmcu_has_connected_gamepad() {
  * @returns {Bool} True when the context received the release this Step.
  */
 function gmcu_keyboard_key_released(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_released_for_context(gmcu_keyboard_input_state(_key), _input_context);
+	return is_input_released_for_context(gmcu_get_keyboard_input_state(_key), _input_context);
 }
 
 /**
@@ -140,7 +140,7 @@ function gmcu_keyboard_key_released(_key, _input_context = GMCU_INPUT_CONTEXT_GA
  * @returns {Bool} True when the context received the press this Step.
  */
 function gmcu_keyboard_key_pressed(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_pressed_for_context(gmcu_keyboard_input_state(_key), _input_context);
+	return is_input_pressed_for_context(gmcu_get_keyboard_input_state(_key), _input_context);
 }
 
 /**
@@ -150,7 +150,7 @@ function gmcu_keyboard_key_pressed(_key, _input_context = GMCU_INPUT_CONTEXT_GAM
  * @returns {Bool} True while the context holds the key.
  */
 function gmcu_keyboard_key_down(_key, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_down_for_context(gmcu_keyboard_input_state(_key), _input_context);
+	return is_input_down_for_context(gmcu_get_keyboard_input_state(_key), _input_context);
 }
 
 /**
@@ -188,7 +188,7 @@ function gmcu_get_four_way_direction() {
  * @returns {Bool} True when a connected gamepad released the button.
  */
 function gmcu_gamepad_button_released(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_released_for_context(gmcu_gamepad_input_state(_button), _input_context);
+	return is_input_released_for_context(gmcu_get_gamepad_input_state(_button), _input_context);
 }
 
 /**
@@ -198,7 +198,7 @@ function gmcu_gamepad_button_released(_button, _input_context = GMCU_INPUT_CONTE
  * @returns {Bool} True when a connected gamepad pressed the button.
  */
 function gmcu_gamepad_button_pressed(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_pressed_for_context(gmcu_gamepad_input_state(_button), _input_context);
+	return is_input_pressed_for_context(gmcu_get_gamepad_input_state(_button), _input_context);
 }
 
 /**
@@ -208,7 +208,7 @@ function gmcu_gamepad_button_pressed(_button, _input_context = GMCU_INPUT_CONTEX
  * @returns {Bool} True while the context holds the button.
  */
 function gmcu_gamepad_button_down(_button, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
-	return is_input_down_for_context(gmcu_gamepad_input_state(_button), _input_context);
+	return is_input_down_for_context(gmcu_get_gamepad_input_state(_button), _input_context);
 }
 
 /**
@@ -217,7 +217,7 @@ function gmcu_gamepad_button_down(_button, _input_context = GMCU_INPUT_CONTEXT_G
  * @param {String} _input_context Gameplay by default; inactive contexts receive zero.
  * @returns {Real} Axis in [-1,1], with positive Y pointing down.
  */
-function gmcu_gamepad_axis_value(_axis, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
+function gmcu_get_gamepad_axis_value(_axis, _input_context = GMCU_INPUT_CONTEXT_GAMEPLAY) {
 	if (get_current_input_context() != _input_context) return 0;
 	switch (_axis) {
 		case gp_axislh: return gamepad_axis_x;

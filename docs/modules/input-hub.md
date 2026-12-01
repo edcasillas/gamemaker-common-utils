@@ -280,7 +280,7 @@ held state. Virtual input uses the same `GMCU_EVENT_GAMEPAD_BUTTON_*` events and
 queries as physical input, and does not occupy a physical device index.
 
 `gmcu_has_connected_gamepad()` includes either source; `gamepads` contains only
-physical indices. `gmcu_gamepad_axis_value(axis, input_context)` accepts `gp_axislh` or
+physical indices. `gmcu_get_gamepad_axis_value(axis, input_context)` accepts `gp_axislh` or
 `gp_axislv`. For each axis, greater absolute magnitude wins; physical wins ties.
 Inactive contexts receive zero. Each source owns its dead zone. Movement retains
 keyboard priority, then D-pad priority, then analog axes. Universal Cursor reads

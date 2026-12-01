@@ -14,7 +14,7 @@ if (last_input_device == "gamepad" && !virtual_gamepad_connected && !_has_physic
 var _registered_keyboard_keys = global.gmcu_registered_keyboard_keys;
 for (var _keyboard_i = 0; _keyboard_i < array_length(_registered_keyboard_keys); _keyboard_i++) {
 	var _keyboard_key = _registered_keyboard_keys[_keyboard_i];
-	var _keyboard_state = gmcu_keyboard_input_state(_keyboard_key);
+	var _keyboard_state = gmcu_get_keyboard_input_state(_keyboard_key);
 	_keyboard_state.pressed = false;
 	_keyboard_state.released = false;
 
@@ -37,10 +37,10 @@ for (var _keyboard_i = 0; _keyboard_i < array_length(_registered_keyboard_keys);
 	}
 }
 
-var _left = is_input_down_for_context(gmcu_keyboard_input_state(vk_left), GMCU_INPUT_CONTEXT_GAMEPLAY);
-var _right = is_input_down_for_context(gmcu_keyboard_input_state(vk_right), GMCU_INPUT_CONTEXT_GAMEPLAY);
-var _up = is_input_down_for_context(gmcu_keyboard_input_state(vk_up), GMCU_INPUT_CONTEXT_GAMEPLAY);
-var _down = is_input_down_for_context(gmcu_keyboard_input_state(vk_down), GMCU_INPUT_CONTEXT_GAMEPLAY);
+var _left = is_input_down_for_context(gmcu_get_keyboard_input_state(vk_left), GMCU_INPUT_CONTEXT_GAMEPLAY);
+var _right = is_input_down_for_context(gmcu_get_keyboard_input_state(vk_right), GMCU_INPUT_CONTEXT_GAMEPLAY);
+var _up = is_input_down_for_context(gmcu_get_keyboard_input_state(vk_up), GMCU_INPUT_CONTEXT_GAMEPLAY);
+var _down = is_input_down_for_context(gmcu_get_keyboard_input_state(vk_down), GMCU_INPUT_CONTEXT_GAMEPLAY);
 h_axis = _right - _left;
 v_axis = _up - _down;
 
@@ -48,7 +48,7 @@ var _registered_gamepad_buttons = global.gmcu_registered_gamepad_buttons;
 for (var _button_i = 0; _button_i < array_length(_registered_gamepad_buttons); _button_i++) {
 	var _button_code = _registered_gamepad_buttons[_button_i];
 	var _button_name = global.gmcu_gamepad_buttons_mapping[$ string(_button_code)];
-	var _button_state = gmcu_gamepad_input_state(_button_code);
+	var _button_state = gmcu_get_gamepad_input_state(_button_code);
 	_button_state.pressed = false;
 	_button_state.released = false;
 	var _button_is_down = (_has_physical_pad && gamepad_button_check(_physical_pad, _button_code))
@@ -85,16 +85,16 @@ gamepad_axis_x = abs(_virtual_x) > abs(_physical_x) ? _virtual_x : _physical_x;
 gamepad_axis_y = abs(_virtual_y) > abs(_physical_y) ? _virtual_y : _physical_y;
 
 if (h_axis == 0 && v_axis == 0) {
-	_left = is_input_down_for_context(gmcu_gamepad_input_state(gp_padl), GMCU_INPUT_CONTEXT_GAMEPLAY);
-	_right = is_input_down_for_context(gmcu_gamepad_input_state(gp_padr), GMCU_INPUT_CONTEXT_GAMEPLAY);
-	_up = is_input_down_for_context(gmcu_gamepad_input_state(gp_padu), GMCU_INPUT_CONTEXT_GAMEPLAY);
-	_down = is_input_down_for_context(gmcu_gamepad_input_state(gp_padd), GMCU_INPUT_CONTEXT_GAMEPLAY);
+	_left = is_input_down_for_context(gmcu_get_gamepad_input_state(gp_padl), GMCU_INPUT_CONTEXT_GAMEPLAY);
+	_right = is_input_down_for_context(gmcu_get_gamepad_input_state(gp_padr), GMCU_INPUT_CONTEXT_GAMEPLAY);
+	_up = is_input_down_for_context(gmcu_get_gamepad_input_state(gp_padu), GMCU_INPUT_CONTEXT_GAMEPLAY);
+	_down = is_input_down_for_context(gmcu_get_gamepad_input_state(gp_padd), GMCU_INPUT_CONTEXT_GAMEPLAY);
 
 	h_axis = _right - _left;
 	v_axis = _up - _down;
 
-	if (h_axis == 0) h_axis = gmcu_gamepad_axis_value(gp_axislh);
-	if (v_axis == 0) v_axis = gmcu_gamepad_axis_value(gp_axislv);
+	if (h_axis == 0) h_axis = gmcu_get_gamepad_axis_value(gp_axislh);
+	if (v_axis == 0) v_axis = gmcu_get_gamepad_axis_value(gp_axislv);
 }
 
 // Held gameplay directions must not move the game while another owner is active.
